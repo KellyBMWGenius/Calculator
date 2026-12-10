@@ -47,6 +47,10 @@
           <h2>Lease</h2>
           <div class="grid">
             <label class="field">
+              <span>Term (months)</span>
+              <input id="leaseTerm" inputmode="numeric" placeholder="e.g. 36" value="36 months" autocomplete="off" />
+            </label>
+            <label class="field">
               <span>Residual %</span>
               <input id="residualPct" inputmode="decimal" placeholder="%" autocomplete="off" />
             </label>
@@ -147,7 +151,8 @@ function setupFormatters(){
     el.addEventListener("blur",()=>{const v=parsePercent(el.value); el.value=v?fmtPercentDisp(v):""; el.dataset.justFocused="0";});
   });
 
-  const tm=$("termMonths");
+  ["termMonths","leaseTerm"].forEach(id=>{
+  const tm=$(id);
   if(tm){
     tm.addEventListener("focus",()=>{tm.dataset.justFocused="1"; try{tm.select();}catch{}});
     tm.addEventListener("keydown",e=>{
@@ -157,6 +162,7 @@ function setupFormatters(){
     });
     tm.addEventListener("blur",()=>{const n=parseIntOnly(tm.value); tm.value=n?`${n} months`:""; tm.dataset.justFocused="0";});
   }
+  });
 }
 
 function setupTheme(){
@@ -170,6 +176,7 @@ function calcLease(){
   const residualPct=parsePercent($("residualPct").value)/100;
   const mfInput=parseFloat( ($("moneyFactor").value||"").replace(percentRe,"") )||0;
   const rebates=parseMoney($("rebatesLease").value), down=parseMoney($("downLease").value);
+  const term=parseIntOnly($("leaseTerm").value)||TERM_LEASE;
   if(msrp<=0 || residualPct<=0 || residualPct>=1){alert("Please check MSRP and Residual %.");return;}
   if(mfInput<0 || mfInput>0.02){alert("Money Factor looks off (e.g., 0.00188).");return;}
   const mfUsed=mfInput+MF_MARKUP, sellingPrice=msrp-discount;
@@ -177,10 +184,10 @@ function calcLease(){
   const C17=sellingPrice+ACQ_FEE+DOC_FEE-capReduction;
   const C18=msrp*residualPct;
   const C19=(C17+C18)*mfUsed;
-  const C20=(C17-C18)/TERM_LEASE;
+  const C20=(C17-C18)/term;
   const C21=C19+C20; // pre-tax
-  const C23=C21*taxPct, C24=C23*TERM_LEASE, C26=C17+C24;
-  const E19=(C26+C18)*mfUsed, E20=(C26-C18)/TERM_LEASE, E21=E19+E20; // with tax
+  const C23=C21*taxPct, C24=C23*term, C26=C17+C24;
+  const E19=(C26+C18)*mfUsed, E20=(C26-C18)/term, E21=E19+E20; // with tax
   const taxOnDown=down*taxPct, das=E21+down+taxOnDown+PLATE_FEE;
   $("leaseResidualOut").textContent=fmtMoney(C18);
   $("leasePaymentOut").textContent=fmtMoney(E21);

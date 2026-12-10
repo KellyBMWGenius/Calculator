@@ -77,7 +77,8 @@ function setupFormatters(){
   });
 
   // Term (months) field (auto “N months” on blur)
-  const tm = $("termMonths");
+  ["termMonths","leaseTerm"].forEach(id=>{
+  const tm = $(id);
   if (tm){
     setNumericKeyboardInt(tm);
     attachClearOnType(tm);
@@ -86,6 +87,7 @@ function setupFormatters(){
       tm.value = fmtMonths(n);
     });
   }
+  });
 }
 
 // ===== Theme toggle (unchanged) =====
@@ -125,6 +127,7 @@ function calcLease(){
   const mfInput = parseFloat( ($("moneyFactor").value||"").replace(percentRe,"") ) || 0;
   const rebates = parseMoney($("rebatesLease").value);
   const down = parseMoney($("downLease").value);
+  const term = parseIntOnly(($("leaseTerm")||{}).value) || TERM_LEASE;
 
   if(msrp<=0 || residualPct<=0 || residualPct>=1){ alert("Please check MSRP and Residual %."); return; }
   if(mfInput<0 || mfInput>0.02){ alert("Money Factor looks off (e.g., 0.00188)."); return; }
@@ -136,15 +139,15 @@ function calcLease(){
   const C17 = sellingPrice + ACQ_FEE + DOC_FEE - capReduction;
   const C18 = msrp * residualPct;
   const C19 = (C17 + C18) * mfUsed;
-  const C20 = (C17 - C18) / TERM_LEASE;
+  const C20 = (C17 - C18) / term;
   const C21 = C19 + C20; // pre-tax
 
   const C23 = C21 * taxPct;
-  const C24 = C23 * TERM_LEASE;
+  const C24 = C23 * term;
   const C26 = C17 + C24;
 
   const E19 = (C26 + C18) * mfUsed;
-  const E20 = (C26 - C18) / TERM_LEASE;
+  const E20 = (C26 - C18) / term;
   const E21 = E19 + E20; // monthly with tax
 
   const taxOnDown = down * taxPct;
